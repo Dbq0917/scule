@@ -4,6 +4,7 @@ import {
   pascalCase,
   kebabCase,
   camelCase,
+  camelCaseKeysDeep,
   upperFirst,
   lowerFirst,
   snakeCase,
@@ -61,6 +62,46 @@ describe("camelCase", () => {
     ["FOO_BAR", "fooBar"],
   ])("%s => %s", (input, expected) => {
     expect(camelCase(input, { normalize: true })).toMatchObject(expected);
+  });
+});
+
+describe("camelCaseKeysDeep", () => {
+  test("renames keys recursively and keeps circular references", () => {
+    const createdAt = new Date();
+    const metaMap = new Map();
+    const input: Record<string, unknown> = {
+      user_name: "foo",
+      address_info: {
+        zip_code: "100000",
+        tag_list: [{ tag_name: "a" }],
+      },
+      created_at: createdAt,
+      meta_map: metaMap,
+      foo_bar: "first",
+      fooBar: "second",
+    };
+    input.self_ref = input;
+
+    const output = camelCaseKeysDeep(input) as Record<string, any>;
+
+    // Nested objects and arrays are renamed through the whole tree
+    expect(output).toMatchObject({
+      userName: "foo",
+      addressInfo: {
+        zipCode: "100000",
+        tagList: [{ tagName: "a" }],
+      },
+    });
+    // Input object is not mutated
+    expect(input).not.toHaveProperty("userName");
+    expect(input.address_info).toHaveProperty("zip_code");
+    // Date and Map values keep their original reference
+    expect(output.createdAt).toBe(createdAt);
+    expect(output.metaMap).toBe(metaMap);
+    // On key collision the first occurrence wins
+    expect(output.fooBar).toBe("first");
+    // Circular references point back to the same copy
+    expect(output.selfRef).toBe(output);
   });
 });
 

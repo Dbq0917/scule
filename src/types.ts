@@ -135,6 +135,29 @@ export type CamelCase<
     ? string
     : Uncapitalize<PascalCase<T, Normalize>>;
 
+export type CamelCaseKeysDeep<
+  T,
+  Normalize extends boolean | undefined = false,
+> = T extends
+  | ((...args: any[]) => any)
+  | Date
+  | RegExp
+  | Map<any, any>
+  | Set<any>
+  | WeakMap<any, any>
+  | WeakSet<any>
+  | Promise<any>
+  ? T
+  : T extends readonly unknown[]
+    ? { [K in keyof T]: CamelCaseKeysDeep<T[K], Normalize> }
+    : T extends object
+      ? {
+          [K in keyof T as K extends string
+            ? CamelCase<K, Normalize>
+            : K]: CamelCaseKeysDeep<T[K], Normalize>;
+        }
+      : T;
+
 export type KebabCase<
   T extends string | readonly string[],
   Joiner extends string = "-",

@@ -49,6 +49,15 @@ camelCase("foo-bar_baz");
 // fooBarBaz
 ```
 
+### `camelCaseKeysDeep(obj, opts?: { normalize })`
+
+Recursively converts keys of nested objects and arrays to camelCase and returns a new deep copy. The input is not mutated. Values that are not plain objects or arrays (like `Date` or `Map`) are kept by reference, circular references are preserved within the copy, and when several keys map to the same camelCase name the first one wins.
+
+```ts
+camelCaseKeysDeep({ user_name: "foo", address_info: { zip_code: "100000" } });
+// { userName: "foo", addressInfo: { zipCode: "100000" } }
+```
+
 ### `kebabCase(str)`
 
 Splits string and joins by kebab-case convention:

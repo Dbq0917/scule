@@ -1,5 +1,6 @@
 import type {
   CamelCase,
+  CamelCaseKeysDeep,
   KebabCase,
   PascalCase,
   SnakeCase,
@@ -192,6 +193,53 @@ export function titleCase<
         : upperFirst(opts?.normalize ? p.toLowerCase() : p),
     )
     .join(" ") as TrainCase<T, UserCaseOptions["normalize"]>;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object") {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+export function camelCaseKeysDeep<
+  T,
+  UserCaseOptions extends CaseOptions = CaseOptions,
+>(
+  input: T,
+  opts?: UserCaseOptions,
+): CamelCaseKeysDeep<T, UserCaseOptions["normalize"]> {
+  const seen = new Map<object, unknown>();
+  const convert = (value: unknown): unknown => {
+    if (Array.isArray(value)) {
+      if (seen.has(value)) {
+        return seen.get(value);
+      }
+      const copy: unknown[] = [];
+      seen.set(value, copy);
+      for (const item of value) {
+        copy.push(convert(item));
+      }
+      return copy;
+    }
+    if (isPlainObject(value)) {
+      if (seen.has(value)) {
+        return seen.get(value);
+      }
+      const copy: Record<string, unknown> = {};
+      seen.set(value, copy);
+      for (const key of Object.keys(value)) {
+        const newKey = camelCase(key, opts);
+        if (!Object.prototype.hasOwnProperty.call(copy, newKey)) {
+          copy[newKey] = convert(value[key]);
+        }
+      }
+      return copy;
+    }
+    return value;
+  };
+  return convert(input) as CamelCaseKeysDeep<T, UserCaseOptions["normalize"]>;
 }
 
 export * from "./types";
